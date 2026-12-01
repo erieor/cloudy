@@ -354,6 +354,22 @@ func wikiLine(c *ui.Context, title, detail string) {
 	})
 }
 
+// wikiCoverKey names a wiki card's cover so coverBox holds its last image
+// while another size loads.
+type wikiCoverKey struct {
+	playlist bool
+	id       int64
+}
+
+// wikiCoverPx is the size a wiki card asks its cover at, in two steps so
+// dragging the pane's width keeps hitting the same cached image.
+func wikiCoverPx(width float32) int {
+	if side := width * 2; side <= 200 {
+		return 200
+	}
+	return 300
+}
+
 // wikiSong is a song like the one playing, as a card: its cover, name and
 // artist; a click plays it next.
 func (a *app) wikiSong(c *ui.Context, s netease.WikiSong, opening bool, width float32) {
@@ -363,7 +379,7 @@ func (a *app) wikiSong(c *ui.Context, s netease.WikiSong, opening bool, width fl
 	card.Children(func() {
 		ui.Box(c.Key("art")).Width(width).Height(width).Children(func() {
 			if s.CoverURL != "" {
-				a.cover(c, s.CoverURL, int(min(300, width*2)), width, 14)
+				a.coverBox(c, wikiCoverKey{id: s.ID}, s.CoverURL, wikiCoverPx(width), width, 14)
 			} else {
 				ui.Column(c).Width(width).Height(width).Radius(14).Background(white.Alpha(0.08)).Center().Children(func() {
 					ui.Icon(c, iconNote).Size(width*0.28, width*0.28).TextColor(white.Alpha(0.35))
@@ -417,7 +433,7 @@ func (a *app) wikiPlaylist(c *ui.Context, p netease.WikiPlaylist, width float32)
 	card := ui.ButtonBase(c).Width(width).Column().Gap(6).Padding(0, 0, 4, 0).FocusRing(false).Label("打开歌单 " + p.Name).Tooltip(p.Name)
 	hot := card.Hovered()
 	card.Children(func() {
-		art := a.cover(c, p.CoverURL, int(min(300, width*2)), width, 14)
+		art := a.coverBox(c, wikiCoverKey{playlist: true, id: p.ID}, p.CoverURL, wikiCoverPx(width), width, 14)
 		if hot {
 			art.Opacity(0.85)
 		}
